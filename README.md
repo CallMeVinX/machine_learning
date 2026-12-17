@@ -1,7 +1,7 @@
 # Proyek Machine Learning: Prediksi Persetujuan Pinjaman (Loan Approval)
 **Executive Technical Report & Milestone Documentation (Tim: Alvin, James, Vera)**
 
-Repositori ini memuat dokumentasi teknis, perbaikan metodologis pasca-UTS, serta laporan eksperimen **Milestone 1 hingga Milestone 4 (Pertemuan 11)** untuk permasalahan klasifikasi biner persetujuan kredit (*Loan Approval*). Seluruh eksperimen dapat direproduksi secara langsung melalui notebook utama: [machinelearning.ipynb](machinelearning.ipynb).
+Repositori ini memuat dokumentasi teknis, perbaikan metodologis pasca-UTS, serta implementasi lengkap **Milestone 1 hingga Milestone 7 (Final Project)** untuk permasalahan klasifikasi biner persetujuan kredit (*Loan Approval*). Seluruh eksperimen dapat direproduksi secara langsung melalui notebook utama: [machinelearning.ipynb](machinelearning.ipynb).
 
 ---
 
@@ -25,7 +25,9 @@ Sebagai tindak lanjut evaluasi UTS, proyek ini telah direvisi secara menyeluruh 
 7. [Laporan Milestone 2 (Pertemuan 9): Pengembangan Model & Eksperimen Komparatif](#7-laporan-milestone-2-pertemuan-9-pengembangan-model--eksperimen-komparatif)
 8. [Laporan Milestone 3 (Pertemuan 10): Feature Analysis, Feature Engineering, & Feature Selection](#8-laporan-milestone-3-pertemuan-10-feature-analysis-feature-engineering--feature-selection)
 9. [Laporan Milestone 4 (Pertemuan 11): Pengembangan Model & Representasi Data Lanjutan](#9-laporan-milestone-4-pertemuan-11-pengembangan-model--representasi-data-lanjutan)
-10. [Tata Kelola Pemodelan (Experiment Tracking Log & Model Card)](#10-tata-kelola-pemodelan-experiment-tracking-log--model-card)
+10. [Laporan Milestone 5: Evaluasi Diagnostik Mendalam](#10-laporan-milestone-5-evaluasi-diagnostik-mendalam)
+11. [Laporan Milestone 6: Hyperparameter Tuning & Final Model Selection](#11-laporan-milestone-6-hyperparameter-tuning--final-model-selection)
+12. [Laporan Milestone 7: Final Blind Hold-Out Evaluation, Explainability, & Reproducibility](#12-laporan-milestone-7-final-blind-hold-out-evaluation-explainability--reproducibility)
 
 ---
 
@@ -176,6 +178,14 @@ Dari **41.600 sampel OOF `X_train`**, `Random Forest (depth=12)` menghasilkan **
   * **Marital Status:** `Divorced` ($n=4.209$) mencatat OOF ROC-AUC `0.807` & Recall Kelas 0 `0.682`, lebih rendah dari `Married` (AUC `0.819`, Recall `0.710`) dan `Single` (AUC `0.818`, Recall `0.705`).
   * **Kesimpulan:** Meskipun PFI atribut demografis sangat kecil, **terbukti terdapat disparitas performa terukur antar subgrup**, sehingga model tidak boleh diklaim bebas dari bias.
 
+### 6.5 Model Card Standar & Kesimpulan Akhir Milestone 1 (Sebelum Milestone 2)
+* **Experiment Tracking Log M1 (EXP-001 s.d. EXP-005):** Terdokumentasi lengkap pada Bagian 8.5 [machinelearning.ipynb](machinelearning.ipynb) murni berbasis 5-Fold CV & OOF `X_train` (`X_test_LOCKED` tetap dikunci).
+* **Model Card Standar M1 (Direvisi Sesuai 5 Kritik UTS):**
+  * *Intended Use:* Sistem pendukung keputusan awal (*Credit Underwriting Decision Support*) dengan supervisi manusia (*Human-in-the-Loop*); tidak diperkenankan untuk keputusan 100% otomatis.
+  * *Kinerja & Peringatan Overfitting:* Kandidat M1 (`LR`, `RF d=12`, `HGB d=6`) mencapai Val ROC-AUC `0.816–0.817` dan OOF Recall Kelas 0 `0.705`, namun `RF d=12` terbukti mengalami *overfitting* probabilitas (`Gap ROC-AUC = 0.155` vs `Gap Accuracy = 0.002`) dan polarisasi probabilitas ekstrem (`0.03%` galat di zona ragu-ragu).
+  * *Catatan Etis & Integritas Data:* Dataset mengandung anomali sintetis masif (`15.38%` galat OOF berasal dari `Unemployed` + profesi formal) dan disparitas performa nyata antar subgrup `Gender` dan `Marital_Status` (model **tidak diklaim bebas bias**).
+* **Kesimpulan Akhir Milestone 1:** (1) Fitur finansial dominan adalah `Credit_Score`, `Loan_Amount_Requested`, dan `Annual_Income`; (2) 9 fitur rekayasa (termasuk rumus anuitas EMI) tidak otomatis menaikkan semua model secara seragam pada 5-Fold CV; (3) diperlukan regularisasi struktural & eksplorasi paradigma model tambahan pada **Milestone 2**, diikuti *Feature Selection* di **Milestone 3** serta kalibrasi probabilitas di **Milestone 4**.
+
 ---
 
 ## 7. Laporan Milestone 2 (Pertemuan 9): Pengembangan Model & Eksperimen Komparatif
@@ -287,22 +297,65 @@ Dari **41.600 sampel OOF `X_train`**, `Random Forest (depth=12)` menghasilkan **
 
 | Eksperimen | Representasi & Arsitektur | Train AUC | Val AUC (Mean ± Std) | Gap AUC | Val PR-AUC | Val F1-Macro | OOF Brier Score | OOF Log-Loss | OOF Rec (0) | Waktu (s) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Exp A1 (Prev Best 1)** | `StandardScaler` + `XGBoost (d=4, reg)` (4 Fitur) | 0.856 | 0.820 ± 0.004 | 0.036 | 0.843 | 0.830 | 0.135 | 0.447 | 0.705 | 6.59 |
-| **Exp A2 (Prev Best 2)** | `StandardScaler` + OHE + `Extra Trees` (55 Kolom) | 0.886 | **0.821 ± 0.004** | 0.065 | **0.846** | 0.829 | 0.143 | 0.465 | 0.705 | 23.15 |
-| **Exp B (Improved Rep)** | `Quantile` + `B-Spline` + `Interactions` + `LogReg` (4 Fitur) | 0.827 | 0.818 ± 0.003 | **0.009** | 0.840 | 0.825 | 0.139 | 0.465 | **0.706** | 20.13 |
-| **Exp C (Calibrated)** | `Quantile` + `Isotonic-Calibrated XGBoost` (4 Fitur) | 0.853 | **0.820 ± 0.005** | **0.034** | 0.843 | **0.830** | **0.128** | **0.423** | 0.705 | **5.42** |
-| **Exp D (Stacking)** | `Stacking (XGB + ET + Spline-LR -> LR)` (4 Fitur) | 0.885 | 0.819 ± 0.005 | 0.066 | 0.841 | 0.830 | **0.128** | **0.423** | 0.705 | 35.96 |
+| **Exp A1 (Prev Best 1)** | `StandardScaler` + `XGBoost (d=4, reg)` (4 Fitur) | 0.856 | 0.820 ± 0.004 | 0.036 | 0.843 | 0.830 | 0.135 | 0.447 | 0.705 | **5.07** |
+| **Exp A2 (Prev Best 2)** | `StandardScaler` + OHE + `Extra Trees` (55 Kolom) | 0.886 | **0.821 ± 0.004** | 0.065 | **0.846** | 0.829 | 0.143 | 0.465 | 0.705 | 18.61 |
+| **Exp B (Improved Rep)** | `Quantile` + `B-Spline` + `Interactions` + `LogReg` (4 Fitur) | 0.827 | 0.818 ± 0.003 | **0.009** | 0.840 | 0.825 | 0.139 | 0.465 | **0.706** | 41.71 |
+| **Exp C (Calibrated)** | `Quantile` + `Isotonic-Calibrated XGBoost` (4 Fitur) | 0.853 | **0.820 ± 0.005** | **0.034** | 0.843 | **0.830** | **0.128** | **0.423** | 0.705 | 16.78 |
+| **Exp D (Stacking)** | `Stacking (XGB + ET + Spline-LR -> LR)` (4 Fitur) | 0.885 | 0.819 ± 0.005 | 0.066 | 0.841 | 0.830 | **0.128** | **0.423** | 0.705 | 84.24 |
 
 ### 9.3 Analisis Hasil, Keterbatasan, & Rekomendasi Model untuk Tahap P12
-1. **Peningkatan Substansial pada Kalibrasi Probabilitas (`Exp C`):** Meskipun Val ROC-AUC tetap berada di batas *plateau* dataset (`0.818–0.821`), **`Exp C (Quantile + Isotonic-Calibrated XGBoost)`** memangkas **OOF Brier Score dari `0.135–0.143` menjadi `0.128`** dan **OOF Log-Loss dari `0.447–0.465` menjadi `0.423`**, sekaligus menurunkan `Gap ROC-AUC` menjadi `0.034` dan mencatat waktu eksekusi tercepat (`5.42s`).
+1. **Peningkatan Substansial pada Kalibrasi Probabilitas (`Exp C`):** Meskipun Val ROC-AUC tetap berada di batas *plateau* dataset (`0.818–0.821`), **`Exp C (Quantile + Isotonic-Calibrated XGBoost)`** memangkas **OOF Brier Score dari `0.135–0.143` menjadi `0.128`** dan **OOF Log-Loss dari `0.447–0.465` menjadi `0.423`**, sekaligus menurunkan `Gap ROC-AUC` menjadi `0.034` dengan waktu komputasi efisien (`16.78s`, lebih cepat dari `Exp A2` `18.61s` dan `Exp B` `41.71s`).
 2. **Efektivitas Representasi Non-Linear (`Exp B`):** Representasi *Quantile + B-Spline + Pairwise Interaction* menaikkan performa `Logistic Regression` (`0.817 -> 0.818`) dengan `Gap ROC-AUC` terendah di antara model non-linear (`0.009`) dan `OOF Recall Kelas 0` tertinggi (`0.706`).
-3. **Evaluasi Kritis *Stacking Ensemble* (`Exp D`):** *Stacking* menambah kompleksitas dan waktu komputasi **6,6× lebih lama (`35.96s`)** serta memperlebar `Gap ROC-AUC` (`0.066`), namun tidak mengungguli `Exp C` pada metrik mana pun — sehingga ditolak berdasarkan prinsip *parsimony* (kesederhanaan model).
+3. **Evaluasi Kritis *Stacking Ensemble* (`Exp D`):** *Stacking* menambah kompleksitas dan waktu komputasi **~5× lebih lama dari `Exp C` (`84.24s`)** serta memperlebar `Gap ROC-AUC` (`0.066`), namun tidak mengungguli `Exp C` pada metrik mana pun — sehingga ditolak berdasarkan prinsip *parsimony* (kesederhanaan model).
 4. **Rekomendasi untuk Tahap P12:** Menjadikan **`Exp C (Quantile + Isotonic-Calibrated XGBoost, 4 Fitur Inti)`** sebagai **kandidat utama** untuk *Hyperparameter Tuning*, *Cost-Sensitive Threshold Tuning* (memanfaatkan probabilitas yang kini terkalibrasi akurat), dan evaluasi independen tunggal pada **`X_test_LOCKED`** di tahap akhir, dengan **`Exp B (Spline-LR)`** sebagai pembanding *low-variance*.
 
 ---
 
-## 10. Tata Kelola Pemodelan (Experiment Tracking Log & Model Card)
+## 10. Laporan Milestone 5: Evaluasi Diagnostik Mendalam
 
-* **Status Data Uji:** `X_test_LOCKED` (10.400 sampel) **TETAP DIKUNCI** hingga tahap *tuning* P12 selesai dan hanya akan dibuka tepat satu kali untuk evaluasi independen final.
-* **Experiment Tracking Log:** EXP-001 s.d. EXP-016 terdokumentasi lengkap pada Bagian 12 di [machinelearning.ipynb](machinelearning.ipynb).
-* **Model Card (Status Milestone 4):** Kandidat utama P12 adalah `QuantileTransformer + Isotonic-Calibrated XGBoost` pada 4 Fitur Inti (`Age`, `Annual_Income`, `Credit_Score`, `Loan_Amount_Requested`). Sistem ditujukan sebagai alat bantu keputusan awal kredit dengan supervisi manusia (*Human-in-the-Loop*); audit *proxy bias* dan disparitas subgrup tetap wajib dilakukan pada evaluasi final.
+Seluruh 6 eksperimen diagnostik dijalankan murni pada prediksi **OOF / CV `X_train` (`n = 41.600`)** menggunakan kandidat utama M4 (`Exp C: Quantile + Isotonic-Calibrated XGBoost`, Top-4), dengan **`X_test_LOCKED` tetap dikunci**:
+1. **Error Distribution & Segment-Based Analysis (M5-1 & M5-2):** Profil rata-rata fitur inti antara **FP** (`Credit_Score = 775.72`, `Prob = 0.850`) sangat mirip dengan **TP** (`774.55`, `0.850`), dan **FN** (`448.79`, `0.150`) sangat mirip dengan **TN** (`450.03`, `0.150`). Pada segmentasi `Credit_Score`, segmen `<670` memiliki `Actual_Pos_Rate ≈ 15.0%` dan segmen `≥670` memiliki `Actual_Pos_Rate ≈ 85.0%`, dengan `ROC-AUC` intra-segmen `0.500–0.513` (mendekati acak). Pola ini mengindikasikan kuat bahwa dataset sintetis memiliki batas keputusan tajam di sekitar `Credit_Score ≈ 670` dengan **~15% *irreducible symmetric label noise*** (estimasi empiris *Bayes Accuracy* `≈ 85.0%`, *Brier* `≈ 0.1275`, *Log-Loss* `≈ 0.4227`).
+2. **Threshold Sensitivity (M5-3):** Karena probabilitas posterior terklaster di `0.15` dan `0.85`, rentang threshold `0.30–0.70` menghasilkan FP/FN nyaris identik (`4.395–4.399` FP, `1.856–1.858` FN), dengan *Expected Cost* (`5×FP + FN`) minimum pada `threshold = 0.50` (`23.831`).
+3. **Diagnostic Curves & Learning Curve (M5-4 & M5-5):** `Gap ROC-AUC` menyusut stabil dari `0.076` (`n=2.773`) menjadi `0.038` (`n=27.733`), dan `Val ROC-AUC` mendatar di `0.817–0.820`.
+4. **Robustness & Stability (M5-6):** Stabil lintas 5 *random seeds* (`ROC-AUC = 0.8237 ± 0.0010`, `Brier = 0.1261 ± 0.0000`) dan tahan terhadap *Gaussian noise* hingga `10%` standar deviasi fitur (`AUC = 0.823 -> 0.827`).
+
+---
+
+## 11. Laporan Milestone 6: Hyperparameter Tuning & Final Model Selection
+
+Dilakukan tuning pada 3 keluarga algoritma berbeda (`RandomizedSearchCV` / `GridSearchCV`, 5-Fold CV pada `X_train`, `scoring='neg_log_loss'`):
+
+| Model | Best Hyperparameters Utama | Val AUC (Mean ± Std) | Gap AUC | Val F1-Macro | OOF Brier | OOF Log-Loss | OOF Rec (0) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Baseline: Logistic Regression (Top-4)** | `class_weight='balanced'` | 0.817 ± 0.004 | **0.000** | 0.830 | 0.143 | 0.469 | 0.705 |
+| **Tuned XGBoost (Top-4)** | `d=3, n=100, lr=0.05, mcw=20, sub=0.7, l2=3, l1=1` | 0.819 ± 0.004 | 0.021 | 0.830 | 0.128 | 0.424 | 0.705 |
+| **Tuned XGBoost + Isotonic Cal (Top-4)** | *Tuned XGBoost + Isotonic Calibration (`cv=3`)* | **0.820 ± 0.005** | **0.019** | **0.830** | **0.128** | **0.423** | **0.705** |
+| **Tuned Extra Trees (Top-4)** | `n=250, d=6, leaf=40, split=20, mf=0.75` | 0.818 ± 0.004 | 0.023 | 0.830 | 0.128 | 0.424 | 0.705 |
+| **Tuned Spline + LogReg (Top-4)** | `n_knots=8, C=2.0` | 0.819 ± 0.004 | 0.001 | 0.825 | 0.136 | 0.447 | 0.693 |
+
+* **Model Final Terpilih:** **`Tuned XGBoost + Isotonic Calibration (Top-4 Fitur Inti)`** — kombinasi terbaik antara `Val ROC-AUC` (`0.820`), kalibrasi probabilitas yang mendekati estimasi batas empiris *noise* dataset (`OOF Brier = 0.128`, `OOF Log-Loss = 0.423`), *overfitting* sangat rendah (`Gap = 0.019`, turun **87.7%** dari `RF d=12` M1), serta input ringkas 4 fitur.
+
+---
+
+## 12. Laporan Milestone 7: Final Blind Hold-Out Evaluation, Explainability, & Reproducibility
+
+### 12.1 Final Blind Hold-Out Evaluation (`X_test_LOCKED` Dibuka Tepat 1×, `n = 10.400`)
+
+| Evaluasi | ROC-AUC | PR-AUC | Accuracy | F1-Macro | Brier Score | Log-Loss | Prec (0) | Rec (0) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **5-Fold CV Validation (`X_train`, `n=41.600`)** | 0.820 | 0.840 | 0.850 | 0.830 | 0.128 | 0.423 | 0.850 | 0.705 |
+| **BLIND HOLD-OUT TEST (`X_test_LOCKED`, `n=10.400`)** | **0.822** | **0.847** | **0.8511** | **0.8311** | **0.127** | **0.421** | **0.8513** | **0.7081** |
+
+### 12.2 Explainability, Fairness Final, & Robustness Final (`X_test_LOCKED`)
+* **Explainability (Global PFI, PDP/ICE, & Local Cases):** `Credit_Score` menjadi kontributor dominan pada PFI (`0.188 ± 0.006`), dan kurva PDP/ICE memperlihatkan lompatan probabilitas tajam di `Credit_Score ≈ 670` (dari `~0.15` ke `~0.85`).
+* **Final Subgroup Fairness Audit (`X_test_LOCKED`):** `Female` (`AUC = 0.827`, `Rec_0 = 0.703`) vs `Male` (`AUC = 0.817`, `Rec_0 = 0.713`); `Divorced` (`AUC = 0.823`, `Rec_0 = 0.711`), `Married` (`0.818`, `0.701`), `Single` (`0.828`, `0.715`). Pemantauan *proxy bias* dan supervisi manusia (*Human-in-the-Loop*) tetap wajib diterapkan.
+* **Final Robustness (`X_test_LOCKED`):** Tahan terhadap *Gaussian noise* `5%–10%` (`AUC = 0.820–0.823`), menurun moderat pada noise `20%` (`AUC = 0.816`, `Acc = 0.808`).
+
+### 12.3 Reproducibility & Cara Menjalankan Ulang
+* **Lingkungan Terverifikasi:** `Python 3.12.3`, `numpy 2.1.3`, `pandas 2.2.3`, `scikit-learn 1.5.2`, `xgboost 2.1.3`, `joblib 1.4.2`, `RANDOM_STATE = 42`.
+* **Artefak Model Final:** `final_loan_approval_model.joblib` (terverifikasi *reload* dengan prediksi identik `np.allclose == True`).
+* **Instruksi Reproduksi:**
+  ```bash
+  pip install -r requirements.txt
+  jupyter nbconvert --to notebook --execute --inplace machinelearning.ipynb
+  ```

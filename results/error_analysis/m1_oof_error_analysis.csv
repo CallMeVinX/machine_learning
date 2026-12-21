@@ -1,0 +1,5 @@
+Kategori Akar Masalah (Mutually Exclusive),Jumlah Kasus,Proporsi (%),Tindak Lanjut Perbaikan
+1. Kasus Ambang Batas Ragu-Ragu (0.42 <= p <= 0.58),2,0.03,Evaluasi kalibrasi probabilitas & threshold tuning berbasis biaya bisnis.
+2. Anomali Kontradiksi Data Sintetis (Unemployed + Profesi Formal),962,15.38,Tambahkan flag anomali logika bisnis & analisis dampak noisy labels.
+3. Rentang Nilai Ekstrem (Age > 66 atau Plafon > 39.100),163,2.61,Eksplorasi transformasi robust (Quantile/PowerTransformer) pada Milestone 3-4.
+4. Residu / Keterbatasan Interaksi Fitur & Irreducible Noise,5126,81.98,Eksplorasi arsitektur model lanjutan & seleksi fitur pada Milestone 2-4.

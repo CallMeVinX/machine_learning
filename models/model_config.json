@@ -1,0 +1,43 @@
+{
+    "project_id": "A10",
+    "final_model_name": "Tuned XGBoost + Isotonic Calibration (Top-4)",
+    "artifact_path": "models/final_model/final_loan_approval_model.joblib",
+    "selected_features": [
+        "Age",
+        "Annual_Income",
+        "Credit_Score",
+        "Loan_Amount_Requested"
+    ],
+    "preprocessing": [
+        "SimpleImputer(strategy='median')",
+        "QuantileTransformer(output_distribution='normal', random_state=42)"
+    ],
+    "base_estimator": "XGBClassifier",
+    "best_hyperparameters": {
+        "max_depth": 3,
+        "n_estimators": 100,
+        "learning_rate": 0.05,
+        "min_child_weight": 20,
+        "subsample": 0.7,
+        "colsample_bytree": 1.0,
+        "reg_lambda": 3.0,
+        "reg_alpha": 1.0,
+        "eval_metric": "logloss",
+        "random_state": 42
+    },
+    "calibration": {
+        "method": "isotonic",
+        "cv": 3
+    },
+    "decision_threshold": 0.5,
+    "blind_test_metrics": {
+        "roc_auc": 0.822,
+        "pr_auc": 0.847,
+        "accuracy": 0.8511,
+        "f1_macro": 0.8311,
+        "brier_score": 0.127,
+        "log_loss": 0.421,
+        "precision_class_0": 0.8513,
+        "recall_class_0": 0.7081
+    }
+}

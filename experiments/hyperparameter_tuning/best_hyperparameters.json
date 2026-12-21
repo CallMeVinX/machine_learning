@@ -1,0 +1,26 @@
+{
+    "xgb": {
+        "subsample": 0.7,
+        "reg_lambda": 3.0,
+        "reg_alpha": 1.0,
+        "n_estimators": 100,
+        "min_child_weight": 20,
+        "max_depth": 3,
+        "learning_rate": 0.05,
+        "colsample_bytree": 1.0
+    },
+    "xgb_best_cv_logloss": 0.4236613565615325,
+    "et": {
+        "n_estimators": 250,
+        "min_samples_split": 20,
+        "min_samples_leaf": 40,
+        "max_features": 0.75,
+        "max_depth": 6
+    },
+    "et_best_cv_logloss": 0.42372701555155545,
+    "spline_lr": {
+        "clf__C": 2.0,
+        "spline__n_knots": 8
+    },
+    "spline_lr_best_cv_logloss": 0.44668349477910396
+}
